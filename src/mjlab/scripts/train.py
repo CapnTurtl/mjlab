@@ -3,7 +3,7 @@
 import logging
 import os
 import sys
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass, field, replace
 from datetime import datetime
 from pathlib import Path
 from typing import Literal, cast
@@ -242,14 +242,25 @@ def main():
     config=mjlab.TYRO_FLAGS,
   )
 
+  default_cfg = TrainConfig.from_task(chosen_task)
+
   args = tyro.cli(
     TrainConfig,
     args=remaining_args,
-    default=TrainConfig.from_task(chosen_task),
+    default=default_cfg,
     prog=sys.argv[0] + f" {chosen_task}",
     config=mjlab.TYRO_FLAGS,
   )
   del remaining_args
+
+  # Re-assign defaults if tyro resolved nested fields to None.
+  updates = {}
+  if args.env is None:
+    updates["env"] = default_cfg.env
+  if args.agent is None:
+    updates["agent"] = default_cfg.agent
+  if updates:
+    args = replace(args, **updates)
 
   launch_training(task_id=chosen_task, args=args)
 
