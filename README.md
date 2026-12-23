@@ -39,6 +39,10 @@ For alternative installation methods (PyPI, Docker), see the [Installation Guide
 
 ## Training Examples
 
+## Personal Project: Rocky V2
+
+I’m also using this fork to train a walking policy for my five-legged Rocky robot. The [Rocky V2 project notes](ROCKY_V2.md) cover the model, task, current results, and how to start a training run. The gait is still being tuned in simulation.
+
 ### 1. Velocity Tracking
 
 Train a Unitree G1 humanoid to follow velocity commands on flat terrain:

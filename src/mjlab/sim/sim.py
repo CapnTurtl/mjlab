@@ -4,6 +4,7 @@ import gc
 import warnings
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import TYPE_CHECKING, Literal, cast
 
 import mujoco
@@ -246,6 +247,9 @@ class Simulation:
     # slash). Empty for non-variant scenes.
     self._world_to_variant: dict[str, torch.Tensor] = {}
 
+    if spec is not None:
+      self._sanitize_spec_paths(spec)
+
     if spec is not None and variant_info:
       self._init_with_variants(spec, variant_info)
     elif spec is not None:
@@ -257,6 +261,16 @@ class Simulation:
       self._init_with_model(model)
     else:
       raise ValueError("Either model or spec must be provided.")
+
+  def _sanitize_spec_paths(self, spec: mujoco.MjSpec) -> None:
+    """Convert mesh paths to absolute POSIX paths before MuJoCo compiles."""
+    if hasattr(spec, "meshdir") and spec.meshdir:
+      spec.meshdir = Path(spec.meshdir).resolve().as_posix()
+    if hasattr(spec, "assetdir") and spec.assetdir:
+      spec.assetdir = Path(spec.assetdir).resolve().as_posix()
+    for mesh in spec.meshes:
+      if mesh.file:
+        mesh.file = Path(mesh.file).resolve().as_posix()
 
   def _init_with_model(self, model: mujoco.MjModel) -> None:
     """Standard path: build warp model from compiled MjModel."""
@@ -339,8 +353,7 @@ class Simulation:
     self._data_bridge = WarpBridge(self._wp_data)
     self._sensor_context: SensorContext | None = None
 
-    self.use_cuda_graph = self._should_use_cuda_graph()
-    self.create_graph()
+    self.use_cuda_graph = False
 
     self.nan_guard = NanGuard(self.cfg.nan_guard, self.num_envs, self._mj_model)
 
